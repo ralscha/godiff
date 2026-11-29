@@ -15,6 +15,34 @@ var (
 	_ json.MarshalerTo = (*DiffResult)(nil)
 )
 
+// ChangedPaths returns each changed path once, preserving comparison order.
+func (dr *DiffResult) ChangedPaths() []string {
+	paths := []string{}
+	if dr == nil {
+		return paths
+	}
+	seen := map[string]bool{}
+	for _, diff := range dr.Diffs {
+		d := describeDiff(diff)
+		if d.kind != "unknown" && !seen[d.Path] {
+			paths = append(paths, d.Path)
+			seen[d.Path] = true
+		}
+	}
+	return paths
+}
+
+// ChangeSummary formats counts for each kind of change.
+func (dr *DiffResult) ChangeSummary() string {
+	counts := map[ChangeType]int{}
+	if dr != nil {
+		for _, diff := range dr.Diffs {
+			counts[describeDiff(diff).change]++
+		}
+	}
+	return fmt.Sprintf("ADDED %d, REMOVED %d, UPDATED %d", counts[ChangeTypeAdded], counts[ChangeTypeRemoved], counts[ChangeTypeUpdated])
+}
+
 // String returns a human-readable representation of the diff result
 func (dr *DiffResult) String() string {
 	if dr == nil || len(dr.Diffs) == 0 {
